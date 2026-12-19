@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find a GitHub profile</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f2f3f6;
+      --card: #fff;
+      --ink: #18233d;
+      --muted: #58647b;
+      --line: #e4e8ef;
+      --chip: #f3f5f9;
+      --sky: #99bff2;
+      --horizon: #ffb58a;
+      --ridge: #ac87a0;
+      --hills: #626a9b;
+      --forest: #303e6a;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0e1422;
+      --card: #192237;
+      --ink: #f4f6ff;
+      --muted: #b0bed5;
+      --line: #303d57;
+      --chip: #25324a;
+      --sky: #10183e;
+      --horizon: #9d84c6;
+      --ridge: #685e99;
+      --hills: #394579;
+      --forest: #222d56;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 24px 16px;
+      display: grid;
+      place-items: center;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    main {
+      width: min(100%, 440px);
+      min-width: 0;
+      background: var(--card);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 18px 52px #101c3814, 0 3px 8px #101c3808;
+    }
+    .landscape { width: 100%; display: block }
+    .content { padding: 0 clamp(20px, 7vw, 34px) 34px }
+    .row { display: flex; align-items: flex-start; justify-content: space-between }
+    .avatar {
+      margin-top: -46px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 96px;
+      aspect-ratio: 1;
+      border: 5px solid var(--card);
+      border-radius: 50%;
+      background: #233458;
+      color: #fff;
+      font-size: 1.85rem;
+      font-weight: 600;
+      letter-spacing: -.04em;
+    }
+    button {
+      margin-top: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--chip);
+      color: var(--ink);
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--muted) }
+    button:focus-visible { outline: 3px solid #678bee; outline-offset: 3px }
+    .night, [data-theme="dark"] .day { display: none }
+    [data-theme="dark"] .night { display: inline }
+    h1 { margin: 14px 0 4px; font-size: clamp(1.8rem, 7vw, 2.15rem); letter-spacing: -.045em; line-height: 1.2 }
+    p { margin: 0; color: var(--muted); font-size: 1.1rem }
+    h2 {
+      margin: 26px 0 14px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .73rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 9px; flex-wrap: wrap }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: var(--chip);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    ::view-transition-old(root), ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      ::view-transition-new(root) {
+        animation: reveal 650ms cubic-bezier(.4, 0, .2, 1) both;
+      }
+    }
+    @keyframes reveal {
+      from { clip-path: circle(0px at var(--x) var(--y)) }
+      to { clip-path: circle(var(--radius) at var(--x) var(--y)) }
+    }
+    .avatar { overflow: hidden }
+    .row button { margin-left: auto }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+    h1, p, a { overflow-wrap: anywhere }
+    #handle { display: inline-block; color: var(--muted); margin: 0 0 12px; text-underline-offset: 3px }
+    #profile[hidden], #handle[hidden], .avatar[hidden] { display: none }
+    #status { font-size: .94rem; margin-top: 14px; line-height: 1.45 }
+    #status:empty { display: none }
+    form { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px }
+    label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 9px }
+    .search { display: flex; gap: 8px }
+    input {
+      min-width: 0; flex: 1; font: inherit; padding: 0 12px; border-radius: 12px;
+      color: var(--ink); background: var(--chip); border: 1px solid var(--line);
+    }
+    input::placeholder { color: var(--muted) }
+    .search button {
+      width: auto; margin: 0; padding: 0 16px; border-radius: 12px; font: inherit;
+      font-weight: 600; background: var(--ink); color: var(--card);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px #8885 }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 22px;
+      padding: 16px 0;
+      background: var(--chip);
+      border-radius: 16px;
+    }
+    .stats a {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: center;
+      align-items: center;
+      color: var(--muted);
+      font-size: clamp(.72rem, 3.4vw, .82rem);
+      text-decoration: none;
+    }
+    .stats a + a { border-left: 1px solid var(--line) }
+    .stats a:hover, .stats a:focus-visible { color: var(--ink); text-decoration: underline }
+    .stats strong { color: var(--ink); font-size: clamp(1rem, 4vw, 1.22rem); font-variant-numeric: tabular-nums }
+    .stats svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+    #home { color: var(--muted); font-size: .9rem; margin-top: 18px; display: inline-block }
+    [hidden] { display: none !important }
+  </style>
+  <script>
+    const preference = matchMedia('(prefers-color-scheme: dark)');
+    let theme = preference.matches ? 'dark' : 'light';
+    try { theme = localStorage.getItem('profile-theme') || theme; } catch {}
+    document.documentElement.dataset.theme = theme;
+    const username = new URLSearchParams(location.search).get('github')?.trim() || '';
+  </script>
+</head>
+<body>
+  <main aria-label="GitHub profile">
+    <svg class="landscape" viewBox="0 0 440 158" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stop-color="var(--sky)"/>
+          <stop offset=".72" stop-color="var(--horizon)"/>
+        </linearGradient>
+        <path id="pine" d="M0 0 -5 14 -2 13 -8 24 -4 23 -11 36 11 36 4 23 8 24 2 13 5 14Z"/>
+      </defs>
+      <rect width="440" height="158" fill="url(#sky)"/>
+      <circle cx="307" cy="66" r="41" fill="#fff" opacity=".12"/>
+      <circle cx="307" cy="66" r="28" fill="#fff1ce"/>
+      <g class="night" fill="white">
+        <circle cx="58" cy="35" r="1.6"/><circle cx="95" cy="16" r="1"/>
+        <circle cx="238" cy="46" r="1.5"/><circle cx="375" cy="21" r="1.5"/>
+        <circle cx="198" cy="23" r="1"/><circle cx="412" cy="53" r="1"/>
+        <circle cx="144" cy="53" r="1.3"/><circle cx="269" cy="15" r="1"/>
+      </g>
+      <g class="day" stroke="#44486b" stroke-width="1.7" fill="none" stroke-linecap="round">
+        <path d="M146 44q6 0 9 5 3-6 10-7M174 32q4 0 7 4 2-5 7-5M183 56q4 0 6 3 2-4 6-4"/>
+      </g>
+      <path fill="var(--ridge)" d="M0 74 43 57 87 82 117 74 157 94 216 63 231 70 244 68 301 99 361 70 394 79 440 51V158H0Z"/>
+      <path fill="var(--hills)" d="M0 59 67 91 96 85 158 114 210 99 271 117 344 88 371 94 440 66V158H0Z"/>
+      <g fill="var(--forest)">
+        <path d="M0 88Q66 106 135 130T275 134L440 93V158H0Z"/>
+        <use href="#pine" x="15" y="64"/><use href="#pine" x="34" y="78"/>
+        <use href="#pine" x="52" y="71"/><use href="#pine" x="69" y="89"/>
+        <use href="#pine" x="95" y="95"/><use href="#pine" x="334" y="98"/>
+        <use href="#pine" x="362" y="88"/><use href="#pine" x="379" y="79"/>
+        <use href="#pine" x="396" y="86"/><use href="#pine" x="415" y="66"/>
+        <use href="#pine" x="432" y="76"/>
+      </g>
+    </svg>
+    <div class="content">
+      <div class="row">
+        <div class="avatar" aria-hidden="true" hidden>
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="10" cy="10" r="7.5"/><path d="m16 16 5 5"/>
+          </svg>
+        </div>
+        <button type="button" aria-label="Dark mode" aria-pressed="false">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="day" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+            <g class="night"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+          </svg>
+        </button>
+      </div>
+      <section id="profile" hidden>
+        <h1 id="name"></h1>
+        <a id="handle"></a>
+        <p></p>
+        <nav class="stats" aria-label="GitHub statistics">
+          <a id="followers">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3.5a4 4 0 0 1 0 7.5M18 14.5q4 1 4 5V21"/>
+            </svg>
+            <strong></strong>Followers
+          </a>
+          <a id="following">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 10l2 2 4-5"/>
+            </svg>
+            <strong></strong>Following
+          </a>
+          <a id="public_repos">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 3v8l2.5-2 2.5 2V3"/>
+            </svg>
+            <strong></strong>Public repos
+          </a>
+        </nav>
+        <h2>Top repository languages</h2>
+        <ul></ul>
+      </section>
+      <h1 id="welcome" hidden>Find a GitHub profile</h1>
+      <p id="status" role="status"></p>
+      <a id="home" href="index.html" hidden>← Back to search</a>
+      <form method="get" hidden>
+        <label for="github">GitHub username</label>
+        <div class="search">
+          <input id="github" name="github" placeholder="octocat" required
+                 autocapitalize="none" autocomplete="off" spellcheck="false">
+          <button type="submit">Load</button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script>
+    const toggle = document.querySelector('button[aria-pressed]');
+    function updateToggle() {
+      toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+      toggle.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+    updateToggle();
+    function changeTheme() {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = theme;
+      updateToggle();
+      try { localStorage.setItem('profile-theme', theme); } catch {}
+    }
+    toggle.addEventListener('click', () => {
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        changeTheme();
+        return;
+      }
+      const rect = toggle.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const style = document.documentElement.style;
+      style.setProperty('--x', x + 'px');
+      style.setProperty('--y', y + 'px');
+      style.setProperty('--radius', Math.ceil(radius) + 'px');
+      document.startViewTransition(changeTheme);
+    });
+
+    const field = document.querySelector('#github');
+    const statusLine = document.querySelector('#status');
+    const profile = document.querySelector('#profile');
+    const avatar = document.querySelector('.avatar');
+    const validLogin = /^(?!-)(?!.*--)[a-z0-9-]{1,39}(?<!-)$/i;
+    const invalidMessage = 'Enter a GitHub username using letters, numbers and single hyphens.';
+    field.form.addEventListener('submit', event => {
+      field.value = field.value.trim().replace(/^@/, '');
+      if (!validLogin.test(field.value)) {
+        event.preventDefault();
+        statusLine.textContent = invalidMessage;
+        field.focus();
+      }
+    });
+
+    async function github(path) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch('https://api.github.com/users/' + path, {
+          signal: controller.signal, headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function showLanguages(login) {
+      const list = profile.querySelector('ul');
+      list.replaceChildren();
+      statusLine.textContent = 'Loading languages…';
+      try {
+        const repos = await github(login + '/repos?sort=pushed&per_page=100&type=owner');
+        const counts = new Map();
+        for (const repo of repos) {
+          if (!repo.fork && repo.language) {
+            counts.set(repo.language, (counts.get(repo.language) || 0) + 1);
+          }
+        }
+        const colors = new Map(Object.entries({
+          JavaScript: '#f1e05a', TypeScript: '#3178c6', Python: '#3572a5', HTML: '#e34c26',
+          CSS: '#663399', Java: '#b07219', Go: '#00add8', Rust: '#dea584', Ruby: '#701516',
+          'C++': '#f34b7d', C: '#888', 'C#': '#178600', PHP: '#777bb4', Shell: '#89e051'
+        }));
+        for (const [language] of [...counts].sort((a,b) => b[1] - a[1]).slice(0,3)) {
+          const chip = document.createElement('li');
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          dot.style.background = colors.get(language) || '#8196b8';
+          chip.append(dot, language);
+          list.append(chip);
+        }
+        statusLine.textContent = counts.size ? '' : 'No languages found in public, non-fork repositories.';
+      } catch {
+        statusLine.textContent = 'Could not load repository languages. Try again later.';
+      }
+    }
+
+    async function loadProfile(login) {
+      profile.hidden = avatar.hidden = true;
+      const home = document.querySelector('#home');
+      home.hidden = false;
+      document.title = 'GitHub profile';
+      statusLine.textContent = 'Loading GitHub profile…';
+      if (!validLogin.test(login)) {
+        statusLine.textContent = invalidMessage;
+        return;
+      }
+      try {
+        const user = await github(login);
+        const name = user.name?.trim() || user.login;
+        document.title = name + ' · GitHub';
+        document.querySelector('#name').textContent = name;
+        const handle = document.querySelector('#handle');
+        handle.textContent = '@' + user.login;
+        handle.href = 'https://github.com/' + user.login;
+        for (const stat of profile.querySelectorAll('.stats a')) {
+          const tab = stat.id === 'public_repos' ? 'repositories' : stat.id;
+          stat.href = handle.href + '?tab=' + tab;
+          stat.querySelector('strong').textContent = user[stat.id].toLocaleString();
+        }
+        profile.querySelector('p').textContent = user.bio?.trim() || user.company || '';
+        avatar.textContent = user.login.slice(0,2).toUpperCase();
+        if (user.avatar_url) {
+          const photo = new Image();
+          photo.alt = '';
+          photo.onload = () => avatar.append(photo);
+          photo.src = user.avatar_url;
+        }
+        profile.hidden = avatar.hidden = false;
+        home.hidden = true;
+        await showLanguages(login);
+      } catch (error) {
+        statusLine.textContent = error.message === '404' ? 'GitHub user not found. Check the username.'
+          : ['403','429'].includes(error.message) ? 'GitHub is limiting requests. Please try again later.'
+          : 'Could not reach GitHub. Check your connection and try again.';
+      }
+    }
+    if (username) {
+      loadProfile(username);
+    } else {
+      document.querySelector('#welcome').hidden = field.form.hidden = avatar.hidden = false;
+    }
+  </script>
+</body>
+</html>
